@@ -1,0 +1,6 @@
+type: array
+description: 'List of similar products to a given one ordered by similarity'
+minItems: 0
+uniqueItems: true
+items:
+  $ref: 'ProductDetailDto.yaml'

@@ -1,0 +1,23 @@
+parameters:
+  - schema:
+      type: string
+    name: productId
+    in: path
+    required: true
+get:
+  operationId: getProductSimilarids
+  summary: Gets the ids of the similar products
+  description: Returns the similar products to a given one ordered by similarity
+  responses:
+    '200':
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/SimilarProductsDto.yaml'
+    '400':
+      description: NOT_FOUND
+      content:
+        application/json:
+          schema:
+            $ref: '../schemas/Error.yaml'

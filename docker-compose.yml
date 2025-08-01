@@ -1,0 +1,73 @@
+version: '3.8'
+
+services:
+  # Aplicación Spring Boot
+  product-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: product-service
+    ports:
+      - "5000:5000"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - INFLUXDB_URL=http://influxdb:8086
+      - INFLUXDB_TOKEN=my-super-secret-admin-token
+      - INFLUXDB_ORG=my-org
+      - INFLUXDB_BUCKET=k6
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Base de datos InfluxDB para métricas
+  influxdb:
+    image: influxdb:1.8.2
+    ports:
+      - "8086:8086"
+    environment:
+      - INFLUXDB_DB=k6
+
+  # Grafana para visualización de métricas (opcional)
+  grafana:
+    image: grafana/grafana:8.1.2
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_BASIC_ENABLED=false
+    volumes:
+      - ./shared/grafana:/etc/grafana/provisioning/
+
+  # Simulado para simular API a consumir
+  simulado:
+    image: ldabiralai/simulado:latest
+    ports:
+      - "3001:80"
+    volumes:
+      - ./shared/simulado:/app
+    command: ./bin/simulado -f /app/mocks.json
+
+  # K6 Para ejecutar pruebas de carga
+  k6:
+    image: loadimpact/k6:0.28.0
+    ports:
+      - "6565:6565"
+    volumes:
+      - ./shared/k6:/scripts
+    environment:
+      - K6_OUT=influxdb=http://influxdb:8086/k6
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  influxdb-data:
+    driver: local
+  influxdb-config:
+    driver: local
+  grafana-data:
+    driver: local
